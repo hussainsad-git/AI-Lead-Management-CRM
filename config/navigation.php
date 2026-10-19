@@ -1,7 +1,12 @@
 <?php
 
 // [key, label, bootstrap icon, path, any-of permissions, planned phase (null = available)]
+// Easy mode (Settings → Easy mode, the default) shows only the items in 'core' in the sidebar;
+// everything else the user may access sits under a collapsed "More" group with simpler labels.
 return [
+    'core' => ['dashboard', 'whatsapp', 'leads', 'follow-ups', 'calendar'],
+    'easy_labels' => ['whatsapp' => 'WhatsApp', 'follow-ups' => 'Calls', 'calendar' => 'Calendar', 'pipeline' => 'Pipeline', 'analytics' => 'Reports', 'team' => 'Team', 'imports' => 'Import Excel', 'audiences' => 'Audiences', 'automation' => 'Automation', 'audit' => 'Activity log'],
+    'items' => [
     ['dashboard', 'Dashboard', 'speedometer2', '/', ['dashboard.view'], null],
     ['whatsapp', 'WhatsApp Inbox', 'whatsapp', '/whatsapp', ['whatsapp.view'], null],
     ['leads', 'Leads', 'person-lines-fill', '/leads', ['leads.view_all', 'leads.view_team', 'leads.view_own'], null],
@@ -21,4 +26,5 @@ return [
     ['automation', 'Automation Rules', 'lightning-charge', '/automation', ['automation.manage'], null],
     ['audit', 'Audit Logs', 'shield-check', '/audit', ['audit.view'], null],
     ['settings', 'Settings', 'gear', '/settings', ['settings.manage', 'roles.manage'], null],
+    ],
 ];

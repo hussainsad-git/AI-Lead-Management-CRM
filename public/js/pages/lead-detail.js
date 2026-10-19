@@ -140,7 +140,7 @@
           ]) || '<div class="small text-muted">No inquiry details yet.</div>'}
         </div></div>
 
-        <div class="card mb-3"><div class="card-header">Attribution</div><div class="card-body">
+        <div class="card mb-3 ${ft ? '' : 'adv'}"><div class="card-header">Attribution</div><div class="card-body">
           ${ft ? dl([
             ['Platform', LF.esc(LF.fmt.label(ft.platform))], ['Campaign', LF.esc(ft.campaign_name_snapshot)], ['Ad set', LF.esc(ft.ad_set_name_snapshot)],
             ['Ad', LF.esc(ft.ad_name_snapshot)], ['Campaign ID', LF.esc(ft.external_campaign_id)], ['Captured via', LF.esc(LF.fmt.label(ft.captured_via))],
@@ -149,7 +149,7 @@
           ]) : '<div class="small text-muted">No campaign attribution recorded. Only the lead source is known.</div>'}
         </div></div>
 
-        <div class="card mb-3"><div class="card-header d-flex">Consent${LF.can('consent.manage') ? '<div class="ms-auto d-flex gap-2"><button class="btn btn-sm btn-link p-0" data-act="consent">Record</button>' + (dnc ? '' : '<button class="btn btn-sm btn-link p-0 text-danger" data-act="optout">Opt out</button>') + '</div>' : ''}</div><div class="card-body">
+        <div class="card mb-3 ${dnc ? '' : 'adv'}"><div class="card-header d-flex">Consent${LF.can('consent.manage') ? '<div class="ms-auto d-flex gap-2"><button class="btn btn-sm btn-link p-0" data-act="consent">Record</button>' + (dnc ? '' : '<button class="btn btn-sm btn-link p-0 text-danger" data-act="optout">Opt out</button>') + '</div>' : ''}</div><div class="card-body">
           <div class="consent-grid">${Object.entries(D.consent).map(([ch, v]) => `<div class="consent-item"><div class="text-muted">${LF.esc(LF.fmt.label(ch))}</div><div class="v-${LF.esc(v)}">${LF.esc(LF.fmt.label(v))}</div></div>`).join('')}</div>
           ${D.consent_records.length ? `<div class="small text-muted mt-2">Latest: ${LF.esc(LF.fmt.label(D.consent_records[0].channel))} ${LF.esc(D.consent_records[0].status)} (${LF.esc(LF.fmt.label(D.consent_records[0].source))}) ${LF.fmt.date(D.consent_records[0].recorded_at)}</div>` : ''}
         </div></div>

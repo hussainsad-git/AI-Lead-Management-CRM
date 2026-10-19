@@ -25,8 +25,10 @@
   };
   const DEFAULT_COLS = ['name', 'phone', 'source', 'campaign', 'status', 'score', 'priority', 'assignee', 'last_contacted_at', 'next_follow_up_at', 'created_at'];
 
-  const state = { page: 1, sort: 'created_at', dir: 'desc', cols: DEFAULT_COLS.slice(), selected: new Set(), allMatching: false, meta: null, rows: [] };
-  try { const c = JSON.parse(localStorage.getItem('lf.leads.cols') || 'null'); if (Array.isArray(c) && c.length) state.cols = c.filter(k => COLUMNS[k]); } catch (e) { /* ignore */ }
+  const EASY_COLS = ['name', 'phone', 'status', 'assignee', 'next_follow_up_at', 'last_contacted_at'];
+  const easy = document.body.classList.contains('easy');
+  const state = { page: 1, sort: 'created_at', dir: 'desc', cols: (easy ? EASY_COLS : DEFAULT_COLS).slice(), selected: new Set(), allMatching: false, meta: null, rows: [] };
+  if (!easy) { try { const c = JSON.parse(localStorage.getItem('lf.leads.cols') || 'null'); if (Array.isArray(c) && c.length) state.cols = c.filter(k => COLUMNS[k]); } catch (e) { /* ignore */ } }
 
   const $form = $('#filters');
   $('.export-only').toggleClass('hidden', !LF.can('leads.export'));

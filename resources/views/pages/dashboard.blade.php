@@ -3,7 +3,7 @@
 @section('content')
 <div class="lf-page-head">
     <h1>Dashboard</h1>
-    <span class="badge text-bg-light border" id="dashScope"></span>
+    <span class="badge text-bg-light border adv" id="dashScope"></span>
     <div class="lf-actions">
         <select class="form-select form-select-sm w-auto" id="dashRange" aria-label="Date range">
             <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="last_7_days">Last 7 days</option>

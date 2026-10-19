@@ -81,7 +81,7 @@ class PageController extends Controller
 
     private function page(Request $request, string $key, ?string $view = null, array $data = [])
     {
-        $item = collect(config('navigation'))->firstWhere(0, $key);
+        $item = collect(config('navigation.items'))->firstWhere(0, $key);
         abort_unless($item, 404);
         abort_unless($request->user()->hasAnyPermission(...$item[4]), 403);
         $view ??= $item[5] ? 'planned' : $key;
@@ -91,7 +91,7 @@ class PageController extends Controller
 
     private function nav(Request $request): array
     {
-        return collect(config('navigation'))->filter(fn ($i) => $request->user()->hasAnyPermission(...$i[4]))->values()->all();
+        return collect(config('navigation.items'))->filter(fn ($i) => $request->user()->hasAnyPermission(...$i[4]))->values()->all();
     }
 
     private function firstAllowedPath(Request $request): ?string

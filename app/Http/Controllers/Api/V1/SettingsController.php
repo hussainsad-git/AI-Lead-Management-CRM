@@ -58,6 +58,7 @@ class SettingsController extends ApiController
             'currency' => ['required', 'string', 'size:3', 'alpha'],
             'default_country' => ['required', 'in:'.implode(',', config('leadflow.phone_regions'))],
             'settings.required_identifier' => ['required', 'in:phone_or_whatsapp,any'],
+            'settings.ui_mode' => ['nullable', 'in:easy,full'],
             'settings.allow_duplicate_open_leads' => ['required', 'boolean'],
             'settings.first_contact_sla_minutes' => ['required', 'integer', 'min:5', 'max:10080'],
             'settings.require_2fa' => ['required', 'boolean'],

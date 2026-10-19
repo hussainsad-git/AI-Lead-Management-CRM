@@ -57,6 +57,8 @@ class DashboardMetrics
 
         $overdueQuery = CallTask::query()->where('status', 'pending')->where('scheduled_at', '<', now())
             ->whereHas('lead', fn ($q) => $this->scoped($q->whereNull('archived_at'), $scopeIds));
+        $todayQuery = CallTask::query()->where('status', 'pending')->whereBetween('scheduled_at', [$now->copy()->startOfDay()->utc(), $now->copy()->endOfDay()->utc()])
+            ->whereHas('lead', fn ($q) => $this->scoped($q->whereNull('archived_at'), $scopeIds));
 
         $summary = [
             'total_leads' => $count($base()),
@@ -73,6 +75,7 @@ class DashboardMetrics
             'converted' => $converted,
             'lost' => $lost,
             'overdue_follow_ups' => (clone $overdueQuery)->count(),
+            'due_today' => (clone $todayQuery)->count(),
             'conversion_rate' => $this->pct($converted, $cohortTotal),
             'contact_rate' => $this->pct($contacted, $cohortTotal),
             'response_rate' => $this->pct($responded, $cohortTotal),
@@ -101,12 +104,8 @@ class DashboardMetrics
                 'status_distribution' => $this->statusDistribution($cohort()),
                 'salespeople' => $this->salespeople($cohort(), $scopeIds, $range),
             ],
-            'overdue_preview' => $overdueQuery->with(['lead.contact', 'assignee'])->orderBy('scheduled_at')->limit(8)->get()
-                ->map(fn (CallTask $t) => [
-                    'id' => $t->id, 'lead_id' => $t->lead_id, 'contact' => $t->lead?->contact?->displayName(),
-                    'purpose' => $t->purpose, 'scheduled_at' => $t->scheduled_at->toIso8601ZuluString(),
-                    'assignee' => $t->assignee?->name, 'priority' => $t->priority,
-                ]),
+            'overdue_preview' => $this->taskPreview($overdueQuery),
+            'today_preview' => $this->taskPreview($todayQuery),
             'definitions' => [
                 'cohort' => 'Rates and funnel use leads created in the selected range.',
                 'awaiting_first_contact' => 'Open leads with no recorded contact attempt (current, ignores range).',
@@ -283,6 +282,16 @@ class DashboardMetrics
         }
 
         return $q;
+    }
+
+    private function taskPreview($query): \Illuminate\Support\Collection
+    {
+        return $query->with(['lead.contact', 'assignee'])->orderBy('scheduled_at')->limit(8)->get()
+            ->map(fn (CallTask $t) => [
+                'id' => $t->id, 'lead_id' => $t->lead_id, 'contact' => $t->lead?->contact?->displayName(), 'phone' => $t->lead?->contact?->phone_e164,
+                'purpose' => $t->purpose, 'scheduled_at' => $t->scheduled_at->toIso8601ZuluString(),
+                'assignee' => $t->assignee?->name, 'priority' => $t->priority,
+            ]);
     }
 
     private function pct(int $num, int $den): ?float

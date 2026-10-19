@@ -432,6 +432,13 @@
     $('#sidebarToggle').attr('aria-expanded', $('#sidebar').hasClass('open'));
   });
   $('#sidebarBackdrop').on('click', () => { $('#sidebar').removeClass('open'); $('#sidebarBackdrop').removeClass('show'); });
+  $('#navMoreToggle').on('click', function () {
+    const open = $('#navMore').toggleClass('collapsed').hasClass('collapsed') === false;
+    $(this).attr('aria-expanded', open);
+  });
+  LF.easy = document.body.classList.contains('easy');
+  // Advanced form sections: collapsed in easy mode, open in full mode.
+  $('details.adv-details').each(function () { if (!LF.easy) this.open = true; });
 
   let searchTimer = null;
   $('#globalSearch').on('input', function () {

@@ -2,6 +2,13 @@
     $u = auth()->user();
     $org = $u->organization;
     $loc = config('locales.'.app()->getLocale()) ?? config('locales.en');
+    $easy = app(\App\Services\OrganizationSettings::class)->get('ui_mode') !== 'full';
+    $coreKeys = config('navigation.core');
+    $easyLabels = config('navigation.easy_labels');
+    $navCore = $easy ? array_values(array_filter($nav, fn ($i) => in_array($i[0], $coreKeys, true))) : $nav;
+    $navMore = $easy ? array_values(array_filter($nav, fn ($i) => ! in_array($i[0], $coreKeys, true))) : [];
+    $moreOpen = $easy && collect($navMore)->contains(fn ($i) => $i[0] === $active);
+    $otherLocale = collect(config('locales'))->keys()->first(fn ($c) => $c !== app()->getLocale());
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ $loc['rtl'] ? 'rtl' : 'ltr' }}">
@@ -16,7 +23,7 @@
     <link rel="stylesheet" href="/css/app.css?v={{ config('app.asset_version') }}">
     @if($org->brand_color)<link rel="stylesheet" href="/branding/theme.css?c={{ ltrim($org->brand_color, '#') }}">@endif
 </head>
-<body data-page="{{ $page ?? '' }}"
+<body class="{{ $easy ? 'easy' : '' }}" data-ui="{{ $easy ? 'easy' : 'full' }}" data-page="{{ $page ?? '' }}"
       data-tz="{{ $u->timezone ?: $org->timezone }}"
       data-currency="{{ $org->currency }}"
       data-country="{{ $org->default_country }}"
@@ -32,13 +39,27 @@
             <span>{{ $org->logo_path ? $org->name : 'LeadFlow' }}</span>
         </a>
         <ul class="lf-nav">
-            @foreach($nav as [$key, $label, $icon, $path, $perms, $phase])
+            @foreach($navCore as [$key, $label, $icon, $path, $perms, $phase])
                 <li><a href="{{ $path }}" class="{{ $active === $key ? 'active' : '' }}" @if($active === $key) aria-current="page" @endif>
-                    <i class="bi bi-{{ $icon }}"></i><span>{{ __($label) }}</span>
-                    @if($phase)<span class="lf-phase" title="{{ __('Planned') }} · P{{ $phase }}">P{{ $phase }}</span>@endif
+                    <i class="bi bi-{{ $icon }}"></i><span>{{ __($easy ? ($easyLabels[$key] ?? $label) : $label) }}</span>
                 </a></li>
             @endforeach
-            @if($u->is_platform_admin)
+            @if($navMore || ($easy && $u->is_platform_admin))
+                <li class="lf-nav-more">
+                    <button type="button" class="lf-nav-toggle" id="navMoreToggle" aria-expanded="{{ $moreOpen ? 'true' : 'false' }}" aria-controls="navMore">
+                        <i class="bi bi-three-dots"></i><span>{{ __('More') }}</span><i class="bi bi-chevron-down lf-nav-caret"></i>
+                    </button>
+                    <ul class="lf-nav-sub {{ $moreOpen ? '' : 'collapsed' }}" id="navMore">
+                        @foreach($navMore as [$key, $label, $icon, $path, $perms, $phase])
+                            <li><a href="{{ $path }}" class="{{ $active === $key ? 'active' : '' }}" @if($active === $key) aria-current="page" @endif>
+                                <i class="bi bi-{{ $icon }}"></i><span>{{ __($easyLabels[$key] ?? $label) }}</span></a></li>
+                        @endforeach
+                        @if($u->is_platform_admin)
+                            <li><a href="/admin" class="{{ $active === 'admin' ? 'active' : '' }}"><i class="bi bi-buildings"></i><span>{{ __('Platform Admin') }}</span></a></li>
+                        @endif
+                    </ul>
+                </li>
+            @elseif($u->is_platform_admin)
                 <li class="mt-2"><a href="/admin" class="{{ $active === 'admin' ? 'active' : '' }}"><i class="bi bi-buildings"></i><span>{{ __('Platform Admin') }}</span></a></li>
             @endif
         </ul>
@@ -56,6 +77,10 @@
             </div>
             @endif
             <div class="ms-auto d-flex align-items-center gap-2">
+                @if($easy && $otherLocale)
+                <form method="post" action="/locale" class="d-none d-sm-block">@csrf<input type="hidden" name="locale" value="{{ $otherLocale }}">
+                    <button class="btn btn-light btn-sm" lang="{{ $otherLocale }}" title="{{ __('Switch language') }}"><i class="bi bi-translate"></i> {{ config('locales.'.$otherLocale.'.native') }}</button></form>
+                @endif
                 @if($u->hasPermission('leads.create'))
                 <button class="btn btn-primary btn-sm" data-action="new-lead"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> {{ __('New lead') }}</span></button>
                 @endif
