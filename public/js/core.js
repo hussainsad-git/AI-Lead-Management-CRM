@@ -12,6 +12,7 @@
   };
 
   LF.can = (...keys) => keys.some(k => LF.perms.includes(k));
+  LF.easy = body.classList.contains('easy');
   LF.locale = body.dataset.locale || 'en';
   /** UI string translation (dictionary in /js/i18n/{locale}.js); falls back to English. */
   LF.t = (s) => (window.LF_I18N && window.LF_I18N[s]) || s;
@@ -95,7 +96,11 @@
         if (kind === 'sources') items = lk.sources.filter(s => s.is_active).map(s => ({ value: s.id, label: s.name }));
         if (kind === 'statuses') items = lk.statuses.filter(s => s.is_active).map(s => ({ value: s.id, label: s.name }));
         if (kind === 'users') items = lk.users.map(u => ({ value: u.id, label: u.name }));
-        if (kind === 'outcomes') items = lk.outcomes.map(o => ({ value: o.id, label: o.name }));
+        if (kind === 'outcomes') {
+          // simple mode offers the six outcomes people actually pick; the rest stay available in Advanced mode
+          const short = lk.outcomes.filter(o => LF.SIMPLE_OUTCOMES.includes(o.key));
+          items = (LF.easy && short.length >= 3 ? short : lk.outcomes).map(o => ({ value: o.id, label: o.name }));
+        }
         if (kind === 'campaigns') items = (lk.campaigns || []).map(c => ({ value: c.id, label: c.name }));
         if (kind === 'tags') items = lk.tags.map(t => ({ value: t.id, label: t.name }));
         if (kind === 'regions') items = lk.phone_regions.map(r => ({ value: r, label: r }));
@@ -148,9 +153,34 @@
     return d + 'T' + String(hour).padStart(2, '0') + ':00';
   };
 
-  LF.statusBadge = s => s ? `<span class="st st-${LF.esc(s.color || 'secondary')}">${LF.esc(s.name)}</span>` : '';
+  LF.SIMPLE_OUTCOMES = ['answered', 'no_answer', 'callback_requested', 'interested', 'not_interested', 'converted'];
+  // Simple mode shows five plain stages instead of the detailed pipeline stages (config leadflow.simple_stages).
+  LF.STAGES = { new: ['New', 'primary'], contacted: ['Contacted', 'info'], interested: ['Interested', 'indigo'], won: ['Won', 'success'], lost: ['Lost', 'danger'] };
+  LF.stageBadge = key => LF.STAGES[key] ? `<span class="st st-${LF.STAGES[key][1]}">${LF.esc(LF.t(LF.STAGES[key][0]))}</span>` : '';
+  LF.statusBadge = s => !s ? '' : (LF.easy && s.stage ? LF.stageBadge(s.stage) : `<span class="st st-${LF.esc(s.color || 'secondary')}">${LF.esc(s.name)}</span>`);
+  /**
+   * Move a lead to one of the five simple stages. Asks why when closing as Lost. Resolves when saved.
+   * A lead already inside the chosen stage (e.g. "No response" is shown as Contacted) is left where it is.
+   */
+  LF.setStage = function (lead, key) {
+    return LF.lookups().then(lk => {
+      const st = lk.stages.find(x => x.key === key);
+      if (!st || !st.status_id) { LF.toast(LF.t('That stage is not available.'), 'danger'); return $.Deferred().reject().promise(); }
+      if (lead.status && lead.status.stage === key) return $.Deferred().resolve(null).promise();
+      const save = reason => LF.api('POST', `leads/${lead.id}/status`, { lead_status_id: st.status_id, reason: reason || null })
+        .then(r => { LF.toast(LF.t('Moved to') + ' ' + LF.t(LF.STAGES[key][0])); return r; });
+      if (st.category === 'lost') {
+        return LF.confirm({ title: LF.t('Mark as lost'), body: LF.t('Pending follow-ups for this lead will be cancelled.'), reason: true, reasonRequired: st.requires_reason !== 'none',
+          reasonLabel: LF.t('Why was it lost?'), danger: true, confirmText: LF.t('Mark as lost') }).then(save);
+      }
+      if (st.category === 'won') {
+        return LF.confirm({ title: LF.t('Mark as won'), body: LF.t('Great news. Pending follow-ups for this lead will be cancelled.'), confirmText: LF.t('Mark as won') }).then(() => save());
+      }
+      return save();
+    });
+  };
   LF.priorityBadge = p => `<span class="prio prio-${LF.esc(p)}">${LF.esc(p)}</span>`;
-  LF.phoneLink = (num) => num ? `<a href="tel:${LF.esc(num)}" class="text-nowrap">${LF.esc(num)}</a>` : '<span class="cell-muted">—</span>';
+  LF.phoneLink = (num) => num ? `<a href="tel:${LF.esc(num)}" class="text-nowrap" dir="ltr">${LF.esc(num)}</a>` : '<span class="cell-muted">—</span>';
   LF.waLink = (num) => num ? `https://wa.me/${String(num).replace(/\D/g, '')}` : null;
   LF.empty = (icon, text) => `<div class="lf-empty"><i class="bi bi-${LF.esc(icon)}"></i>${LF.esc(text)}</div>`;
   LF.loading = (text) => `<div class="lf-loading"><span class="spinner-border spinner-border-sm me-2"></span>${LF.esc(text || 'Loading…')}</div>`;
@@ -252,6 +282,8 @@
           $('#lf-assign').val(LF.userId);
         }
         $('#lf-region').val(lk.organization.default_country);
+        // one-person businesses never need to pick an owner
+        $('#lf-assign-wrap').toggleClass('hidden', LF.easy && (lk.users.length < 2 || !LF.can('leads.assign')));
       });
       this.onSaved = onSaved;
       bootstrap.Modal.getOrCreateInstance(document.getElementById('leadModal')).show();
@@ -432,11 +464,6 @@
     $('#sidebarToggle').attr('aria-expanded', $('#sidebar').hasClass('open'));
   });
   $('#sidebarBackdrop').on('click', () => { $('#sidebar').removeClass('open'); $('#sidebarBackdrop').removeClass('show'); });
-  $('#navMoreToggle').on('click', function () {
-    const open = $('#navMore').toggleClass('collapsed').hasClass('collapsed') === false;
-    $(this).attr('aria-expanded', open);
-  });
-  LF.easy = document.body.classList.contains('easy');
   // Advanced form sections: collapsed in easy mode, open in full mode.
   $('details.adv-details').each(function () { if (!LF.easy) this.open = true; });
 

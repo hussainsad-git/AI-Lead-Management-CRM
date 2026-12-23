@@ -13,12 +13,12 @@
                     <div class="col-md-2 col-4"><label class="form-label" for="lf-region">{{ __('Country') }}</label><select class="form-select" id="lf-region" name="contact[phone_region]" data-fill="regions"></select></div>
                     <div class="col-md-4 col-8"><label class="form-label" for="lf-phone">{{ __('Phone / WhatsApp') }} <span class="text-danger">*</span></label><input class="form-control" id="lf-phone" name="contact[phone]" inputmode="tel" maxlength="40" placeholder="{{ __('0300 1234567') }}"></div>
                     <div class="col-12"><div class="match-box" id="leadMatchBox" role="status"></div></div>
-                    <div class="col-md-4"><label class="form-label" for="lf-source">{{ __('Where from?') }} <span class="text-danger">*</span></label><select class="form-select" id="lf-source" name="lead_source_id" data-fill="sources" required></select></div>
-                    <div class="col-md-4"><label class="form-label" for="lf-interest">{{ __('Interested in') }}</label><input class="form-control" id="lf-interest" name="product_interest" maxlength="191" placeholder="{{ __('e.g. 5 marla plot') }}"></div>
-                    <div class="col-md-4"><label class="form-label" for="lf-assign">{{ __('Assign to') }}</label><select class="form-select" id="lf-assign" name="assigned_user_id" data-fill="users" data-empty="{{ __('Unassigned') }}"></select></div>
+                    <div class="col-md-4 lf-grow"><label class="form-label" for="lf-source">{{ __('Where from?') }} <span class="text-danger">*</span></label><select class="form-select" id="lf-source" name="lead_source_id" data-fill="sources" required></select></div>
+                    <div class="col-md-4 adv"><label class="form-label" for="lf-interest">{{ __('Interested in') }}</label><input class="form-control" id="lf-interest" name="product_interest" maxlength="191" placeholder="{{ __('e.g. 5 marla plot') }}"></div>
+                    <div class="col-md-4" id="lf-assign-wrap"><label class="form-label" for="lf-assign">{{ __('Assign to') }}</label><select class="form-select" id="lf-assign" name="assigned_user_id" data-fill="users" data-empty="{{ __('Unassigned') }}"></select></div>
                     <div class="col-12"><label class="form-label" for="lf-srcnotes">{{ __('Notes') }}</label><textarea class="form-control" id="lf-srcnotes" name="source_notes" rows="2" maxlength="5000" placeholder="{{ __('What did they ask for?') }}"></textarea></div>
                 </div>
-                <details class="adv-details mt-3">
+                <details class="adv-details adv mt-3">
                     <summary>{{ __('More details') }}</summary>
                     <div class="row g-2 pt-2">
                         <div class="col-md-6"><label class="form-label" for="lf-wa">{{ __('WhatsApp number (if different)') }}</label><input class="form-control" id="lf-wa" name="contact[whatsapp]" inputmode="tel" maxlength="40" placeholder="{{ __('Leave blank if same as phone') }}"></div>
@@ -62,9 +62,9 @@
                 <div class="mb-3 hidden" id="cf-callback-wrap"><label class="form-label" for="cf-callback">{{ __('Callback at') }} <span class="text-danger">*</span></label><input class="form-control" type="datetime-local" id="cf-callback" name="callback_at"></div>
                 <div class="mb-3"><label class="form-label" for="cf-notes">{{ __('Notes') }}</label><textarea class="form-control" id="cf-notes" name="notes" rows="3" maxlength="5000"></textarea></div>
                 <div class="row g-2">
-                    <div class="col-5"><label class="form-label" for="cf-duration">{{ __('Duration (min)') }}</label><input class="form-control" type="number" min="0" step="0.5" id="cf-duration" name="duration_minutes" placeholder="{{ __('Optional') }}"><input type="hidden" name="telephony_call_id" id="cf-tcall"></div>
+                    <div class="col-5 adv"><label class="form-label" for="cf-duration">{{ __('Duration (min)') }}</label><input class="form-control" type="number" min="0" step="0.5" id="cf-duration" name="duration_minutes" placeholder="{{ __('Optional') }}"><input type="hidden" name="telephony_call_id" id="cf-tcall"></div>
                     <div class="col-7"><label class="form-label" for="cf-next">{{ __('Next follow-up') }}</label><input class="form-control" type="datetime-local" id="cf-next" name="next_follow_up_at"></div>
-                    <div class="col-12"><label class="form-label" for="cf-nextaction">{{ __('Next action') }}</label><input class="form-control" id="cf-nextaction" name="next_action" maxlength="191" placeholder="{{ __('e.g. Send price list, call after Friday prayers') }}"></div>
+                    <div class="col-12 adv"><label class="form-label" for="cf-nextaction">{{ __('Next action') }}</label><input class="form-control" id="cf-nextaction" name="next_action" maxlength="191" placeholder="{{ __('e.g. Send price list, call after Friday prayers') }}"></div>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary" type="submit">{{ __('Save') }}</button></div>
@@ -80,7 +80,7 @@
                 <div class="mb-3"><label class="form-label" for="fu-at">{{ __('When') }} <span class="text-danger">*</span></label><input class="form-control" type="datetime-local" id="fu-at" name="scheduled_at" required></div>
                 <div class="mb-3"><label class="form-label" for="fu-purpose">{{ __('Purpose') }}</label><input class="form-control" id="fu-purpose" name="purpose" maxlength="191" value="Follow-up call"></div>
                 <div class="row g-2">
-                    <div class="col-6"><label class="form-label" for="fu-priority">{{ __('Priority') }}</label><select class="form-select" id="fu-priority" name="priority"><option value="">{{ __('Same as lead') }}</option><option value="normal">{{ __('Normal') }}</option><option value="high">{{ __('High') }}</option><option value="urgent">{{ __('Urgent') }}</option><option value="low">{{ __('Low') }}</option></select></div>
+                    <div class="col-6 adv"><label class="form-label" for="fu-priority">{{ __('Priority') }}</label><select class="form-select" id="fu-priority" name="priority"><option value="">{{ __('Same as lead') }}</option><option value="normal">{{ __('Normal') }}</option><option value="high">{{ __('High') }}</option><option value="urgent">{{ __('Urgent') }}</option><option value="low">{{ __('Low') }}</option></select></div>
                     <div class="col-6"><label class="form-label" for="fu-user">{{ __('Assignee') }}</label><select class="form-select" id="fu-user" name="assigned_user_id" data-fill="users" data-empty="{{ __('Lead owner') }}"></select></div>
                 </div>
                 <div class="mt-3"><label class="form-label" for="fu-notes">{{ __('Notes') }}</label><textarea class="form-control" id="fu-notes" name="notes" rows="2" maxlength="2000"></textarea></div>

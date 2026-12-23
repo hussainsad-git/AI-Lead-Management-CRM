@@ -4,7 +4,7 @@
   const COLUMNS = {
     id: { label: 'ID', sort: 'id', render: l => `<span class="cell-muted">#${l.id}</span>` },
     name: { label: 'Name', sort: 'name', render: l => `<a class="lf-row-link trunc-lg" href="/leads/${l.id}" title="${LF.esc(l.contact.display_name)}">${LF.esc(l.contact.display_name)}</a>${l.contact.do_not_contact ? ' <span class="dnc">DNC</span>' : ''}${l.contact.company_name && l.contact.name ? `<div class="cell-muted trunc">${LF.esc(l.contact.company_name)}</div>` : ''}` },
-    phone: { label: 'Phone', render: l => LF.phoneLink(l.contact.phone) },
+    phone: { label: 'Phone', render: l => LF.phoneLink(l.contact.phone || (LF.easy ? l.contact.whatsapp : null)) },
     whatsapp: { label: 'WhatsApp', render: l => l.contact.whatsapp ? LF.esc(l.contact.whatsapp) : '<span class="cell-muted">—</span>' },
     email: { label: 'Email', render: l => LF.esc(l.contact.email || '') },
     source: { label: 'Source', render: l => LF.esc(l.source ? l.source.name : '—') },
@@ -25,7 +25,7 @@
   };
   const DEFAULT_COLS = ['name', 'phone', 'source', 'campaign', 'status', 'score', 'priority', 'assignee', 'last_contacted_at', 'next_follow_up_at', 'created_at'];
 
-  const EASY_COLS = ['name', 'phone', 'status', 'assignee', 'next_follow_up_at', 'last_contacted_at'];
+  const EASY_COLS = ['name', 'phone', 'source', 'status', 'next_follow_up_at'];
   const easy = document.body.classList.contains('easy');
   const state = { page: 1, sort: 'created_at', dir: 'desc', cols: (easy ? EASY_COLS : DEFAULT_COLS).slice(), selected: new Set(), allMatching: false, meta: null, rows: [] };
   if (!easy) { try { const c = JSON.parse(localStorage.getItem('lf.leads.cols') || 'null'); if (Array.isArray(c) && c.length) state.cols = c.filter(k => COLUMNS[k]); } catch (e) { /* ignore */ } }
@@ -45,7 +45,9 @@
     const f = {};
     Object.entries(raw).forEach(([k, v]) => { if (v !== null && v !== '') f[k] = v; });
     if (f.status) {
-      if (f.status.startsWith('cat:')) f.status_category = f.status.slice(4); else f.status_ids = [f.status];
+      if (f.status === 'todo') { f.contacted = 'no'; f.status_category = 'open'; } // "To contact": open and never contacted
+      else if (f.status.startsWith('stage:')) f.stage = f.status.slice(6);
+      else if (f.status.startsWith('cat:')) f.status_category = f.status.slice(4); else f.status_ids = [f.status];
       delete f.status;
     }
     ['source_ids', 'assigned_user_ids', 'campaign_ids', 'tag_ids', 'priority', 'score_label'].forEach(k => { if (f[k] && !Array.isArray(f[k])) f[k] = [f[k]]; });
@@ -133,7 +135,11 @@
   LF.fillFromLookups($form).then(lk => {
     const st = ['<option value="">All statuses</option>', '<option value="cat:open">All open</option>', '<option value="cat:won">Won</option>', '<option value="cat:lost">Lost / closed</option>', '<optgroup label="Stage">']
       .concat(lk.statuses.map(s => `<option value="${s.id}">${LF.esc(s.name)}</option>`)).concat('</optgroup>');
-    $('#f-status').html(st.join(''));
+    $('#f-status').html(easy
+      ? [`<option value="">${LF.esc(LF.t('All leads'))}</option>`, `<option value="todo">${LF.esc(LF.t('To contact'))}</option>`]
+        .concat(lk.stages.map(g => `<option value="stage:${g.key}">${LF.esc(g.label)}</option>`)).join('')
+      : st.join(''));
+    if (easy && lk.users.length < 2) $('#f-user').closest('div').addClass('hidden');
     const users = ['<option value="">Anyone</option>', `<option value="${LF.userId}">Me</option>`, '<option value="unassigned">Unassigned</option>']
       .concat(lk.users.filter(u => u.id !== LF.userId).map(u => `<option value="${u.id}">${LF.esc(u.name)}</option>`));
     $('#f-user').html(users.join(''));
@@ -225,7 +231,9 @@
         html += `<label class="form-label" for="b-user">Assign to</label><select class="form-select" id="b-user" name="assigned_user_id"><option value="">Unassign</option>${opts}</select>
           <label class="form-label mt-2" for="b-reason">Note</label><input class="form-control" id="b-reason" name="reason" maxlength="255">`;
       } else if (bulkAction === 'status') {
-        html += `<label class="form-label" for="b-status">New status</label><select class="form-select" id="b-status" name="lead_status_id">${lk.statuses.filter(s => s.is_active).map(s => `<option value="${s.id}" data-reason="${s.requires_reason}" data-cat="${s.category}">${LF.esc(s.name)}</option>`).join('')}</select>
+        const opts = easy ? lk.stages.filter(g => g.status_id).map(g => `<option value="${g.status_id}" data-reason="${g.requires_reason}" data-cat="${g.category}">${LF.esc(g.label)}</option>`)
+          : lk.statuses.filter(s => s.is_active).map(s => `<option value="${s.id}" data-reason="${s.requires_reason}" data-cat="${s.category}">${LF.esc(s.name)}</option>`);
+        html += `<label class="form-label" for="b-status">New status</label><select class="form-select" id="b-status" name="lead_status_id">${opts.join('')}</select>
           <label class="form-label mt-2" for="b-reason">Reason <span class="small text-muted">(required for Lost / Do Not Contact)</span></label><input class="form-control" id="b-reason" name="reason" maxlength="255">
           <div class="form-check mt-2 hidden" id="b-confirm-wrap"><input class="form-check-input" type="checkbox" id="b-confirm" name="confirm" value="1"><label class="form-check-label" for="b-confirm">I understand this closes the selected leads and cancels their pending follow-ups.</label></div>`;
       } else if (bulkAction === 'priority') {

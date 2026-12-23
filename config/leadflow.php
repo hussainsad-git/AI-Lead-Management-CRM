@@ -97,6 +97,17 @@ return [
         'do_not_contact' => ['Do Not Contact', 'do_not_contact', 'dark', 'opt_out_reason'],
     ],
 
+    // Simple mode shows five plain stages. Each groups several pipeline semantics; choosing a stage
+    // moves the lead to the stage's target semantic. The detailed stages keep driving automation.
+    'simple_stages' => [
+        // key => [label, colour, target semantic, member semantics]
+        'new' => ['New', 'primary', 'new', ['new', 'contact_pending']],
+        'contacted' => ['Contacted', 'info', 'contact_attempted', ['contact_attempted', 'no_response', 'responded', 'custom']],
+        'interested' => ['Interested', 'indigo', 'interested', ['interested', 'qualified', 'appointment', 'proposal']],
+        'won' => ['Won', 'success', 'won', ['won']],
+        'lost' => ['Lost', 'danger', 'lost', ['lost', 'not_interested', 'do_not_contact']],
+    ],
+
     'call_outcomes' => [
         // key => [name, is_connected, creates_callback, advances_to_semantic]
         'answered' => ['Answered', true, false, 'responded'],

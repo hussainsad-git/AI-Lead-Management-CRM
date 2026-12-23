@@ -31,31 +31,23 @@
         <div class="flex-grow-1"><a class="lf-row-link" href="/leads/${t.lead_id}">${LF.esc(t.contact)}</a><div class="small text-muted">${LF.esc(t.purpose)}${t.assignee ? ' · ' + LF.esc(t.assignee) : ''}</div></div>
         ${t.phone ? `<a class="btn btn-sm btn-light" href="tel:${LF.esc(t.phone)}" aria-label="${LF.t('Call')}"><i class="bi bi-telephone"></i></a>` : ''}<span class="small ${new Date(t.scheduled_at) < Date.now() ? 'overdue' : 'text-muted'}">${LF.fmt.rel(t.scheduled_at)}</span></li>`).join('') + '</ul>' : LF.empty(emptyIcon, emptyText);
 
-  // Easy mode: six plain-language numbers, today's calls, one chart. Everything else lives under Reports.
+  // Simple mode: four numbers and the follow-ups that need doing now. Nothing else.
   function renderEasy(d) {
     const s = d.summary, t = LF.t;
-    const tile = (label, value, href, alert) => `<div class="col-6 col-md-4"><div class="card kpi ${alert ? 'kpi-alert' : ''}"><div class="kpi-label">${LF.esc(label)}</div><div class="kpi-value">${LF.fmt.num(value)}</div>${href ? `<a class="stretched-link" href="${href}" aria-label="${LF.esc(label)}"></a>` : ''}</div></div>`;
+    const due = s.due_today + s.overdue_follow_ups;
+    const tile = (label, value, href, icon, alert) => `<div class="col-6 col-lg-3"><div class="card kpi kpi-big ${alert ? 'kpi-alert' : ''}"><div class="kpi-label"><i class="bi bi-${icon} me-1"></i>${LF.esc(label)}</div><div class="kpi-value">${LF.fmt.num(value)}</div><a class="stretched-link" href="${href}" aria-label="${LF.esc(label)}"></a></div></div>`;
+    const seen = new Set();
+    const tasks = (d.overdue_preview || []).concat(d.today_preview || []).filter(x => !seen.has(x.id) && seen.add(x.id));
     $('#dashBody').html(`
-      <div class="row g-2 mb-3">
-        ${tile(t('New leads today'), s.new_today, '/leads?sort=created_at&dir=desc')}
-        ${tile(t('Not called yet'), s.awaiting_first_contact, '/leads?contacted=no&status_category=open', s.awaiting_first_contact > 0)}
-        ${tile(t('Calls due today'), s.due_today, '/follow-ups?view=today')}
-        ${tile(t('Overdue calls'), s.overdue_follow_ups, '/follow-ups?view=overdue', s.overdue_follow_ups > 0)}
-        ${tile(t('Interested / qualified'), s.qualified, '/leads?status_category=open')}
-        ${tile(t('Customers won'), s.converted, '/leads?status_category=won')}
+      <div class="row g-3 mb-3">
+        ${tile(t('New today'), s.new_today, '/leads?sort=created_at&dir=desc', 'person-plus')}
+        ${tile(t('To contact'), s.awaiting_first_contact, '/leads?status=todo', 'telephone-outbound', s.awaiting_first_contact > 0)}
+        ${tile(t('Follow-ups due'), due, '/follow-ups?view=' + (s.overdue_follow_ups ? 'overdue' : 'today'), 'alarm', s.overdue_follow_ups > 0)}
+        ${tile(t('Won this month'), s.won_this_month, '/leads?status=stage:won', 'trophy')}
       </div>
-      <div class="row g-3">
-        <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex">${t("Today's calls")}<a class="ms-auto small fw-normal" href="/follow-ups?view=today">${t('View all')}</a></div><div class="card-body p-0">${taskList(d.today_preview || [], 'check2-circle', t('No calls scheduled for today.'))}</div></div></div>
-        <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex">${t('Overdue calls')}<a class="ms-auto small fw-normal" href="/follow-ups?view=overdue">${t('View all')}</a></div><div class="card-body p-0">${taskList(d.overdue_preview, 'check2-circle', t('Nothing overdue. Nice.'))}</div></div></div>
-        <div class="col-12"><div class="card"><div class="card-header">${t('New leads')} <span class="text-muted fw-normal small">${t('per')} ${LF.esc(d.charts.acquisition.granularity)}</span></div><div class="card-body"><div class="chart-box chart-sm"><canvas id="chAcq" role="img" aria-label="${t('New leads over time')}"></canvas></div></div></div></div>
-      </div>
-      ${LF.can('reports.view') ? `<div class="text-end mt-3"><a href="/analytics" class="small">${t('Detailed reports')} →</a></div>` : ''}`);
+      <div class="card"><div class="card-header d-flex">${t('Follow-ups due')}<a class="ms-auto small fw-normal" href="/follow-ups">${t('View all')}</a></div>
+        <div class="card-body p-0">${taskList(tasks, 'check2-circle', t('Nothing due right now.'))}</div></div>`);
     Object.values(charts).forEach(c => c.destroy());
-    const acq = d.charts.acquisition;
-    if (acq.values.some(v => v > 0)) {
-      charts.acq = new Chart(document.getElementById('chAcq'), { type: 'bar', data: { labels: acq.labels, datasets: [{ label: t('Leads'), data: acq.values, backgroundColor: '#2563eb', borderRadius: 3, maxBarThickness: 28 }] },
-        options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
-    } else $('#chAcq').closest('.card-body').html(LF.empty('bar-chart', t('No leads in this range.')));
   }
 
   function render(d) {

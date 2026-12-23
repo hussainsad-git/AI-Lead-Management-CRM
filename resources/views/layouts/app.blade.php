@@ -5,9 +5,11 @@
     $easy = app(\App\Services\OrganizationSettings::class)->get('ui_mode') !== 'full';
     $coreKeys = config('navigation.core');
     $easyLabels = config('navigation.easy_labels');
+    // Simple mode: only the core screens. Everything else is reached from Settings (admins) or by switching to Advanced mode.
     $navCore = $easy ? array_values(array_filter($nav, fn ($i) => in_array($i[0], $coreKeys, true))) : $nav;
-    $navMore = $easy ? array_values(array_filter($nav, fn ($i) => ! in_array($i[0], $coreKeys, true))) : [];
-    $moreOpen = $easy && collect($navMore)->contains(fn ($i) => $i[0] === $active);
+    if ($easy) { usort($navCore, fn ($a, $b) => array_search($a[0], $coreKeys, true) <=> array_search($b[0], $coreKeys, true)); }
+    // Team, Import and Connections are opened from Settings in simple mode, so keep Settings highlighted there.
+    $activeNav = $easy && ! in_array($active, $coreKeys, true) && $active !== 'admin' ? 'settings' : $active;
     $otherLocale = collect(config('locales'))->keys()->first(fn ($c) => $c !== app()->getLocale());
 @endphp
 <!doctype html>
@@ -40,27 +42,12 @@
         </a>
         <ul class="lf-nav">
             @foreach($navCore as [$key, $label, $icon, $path, $perms, $phase])
-                <li><a href="{{ $path }}" class="{{ $active === $key ? 'active' : '' }}" @if($active === $key) aria-current="page" @endif>
+                <li><a href="{{ $path }}" class="{{ $activeNav === $key ? 'active' : '' }}" @if($activeNav === $key) aria-current="page" @endif>
                     <i class="bi bi-{{ $icon }}"></i><span>{{ __($easy ? ($easyLabels[$key] ?? $label) : $label) }}</span>
                 </a></li>
             @endforeach
-            @if($navMore || ($easy && $u->is_platform_admin))
-                <li class="lf-nav-more">
-                    <button type="button" class="lf-nav-toggle" id="navMoreToggle" aria-expanded="{{ $moreOpen ? 'true' : 'false' }}" aria-controls="navMore">
-                        <i class="bi bi-three-dots"></i><span>{{ __('More') }}</span><i class="bi bi-chevron-down lf-nav-caret"></i>
-                    </button>
-                    <ul class="lf-nav-sub {{ $moreOpen ? '' : 'collapsed' }}" id="navMore">
-                        @foreach($navMore as [$key, $label, $icon, $path, $perms, $phase])
-                            <li><a href="{{ $path }}" class="{{ $active === $key ? 'active' : '' }}" @if($active === $key) aria-current="page" @endif>
-                                <i class="bi bi-{{ $icon }}"></i><span>{{ __($easyLabels[$key] ?? $label) }}</span></a></li>
-                        @endforeach
-                        @if($u->is_platform_admin)
-                            <li><a href="/admin" class="{{ $active === 'admin' ? 'active' : '' }}"><i class="bi bi-buildings"></i><span>{{ __('Platform Admin') }}</span></a></li>
-                        @endif
-                    </ul>
-                </li>
-            @elseif($u->is_platform_admin)
-                <li class="mt-2"><a href="/admin" class="{{ $active === 'admin' ? 'active' : '' }}"><i class="bi bi-buildings"></i><span>{{ __('Platform Admin') }}</span></a></li>
+            @if($u->is_platform_admin)
+                <li><a href="/admin" class="{{ $active === 'admin' ? 'active' : '' }}"><i class="bi bi-buildings"></i><span>{{ __('Platform Admin') }}</span></a></li>
             @endif
         </ul>
         <div class="lf-sidebar-foot">{{ $org->name }}</div>

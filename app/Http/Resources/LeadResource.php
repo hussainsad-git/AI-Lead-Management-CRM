@@ -17,7 +17,7 @@ class LeadResource extends JsonResource
             'contact' => $this->whenLoaded('contact', fn () => new ContactResource($this->contact)),
             'status' => $this->whenLoaded('status', fn () => [
                 'id' => $this->status->id, 'name' => $this->status->name, 'color' => $this->status->color,
-                'category' => $this->status->category, 'semantic' => $this->status->semantic->value,
+                'category' => $this->status->category, 'semantic' => $this->status->semantic->value, 'stage' => $this->status->semantic->stage(),
             ]),
             'source' => $this->whenLoaded('source', fn () => $this->source ? ['id' => $this->source->id, 'name' => $this->source->name, 'platform' => $this->source->platform] : null),
             'assignee' => $this->whenLoaded('assignee', fn () => $this->assignee ? ['id' => $this->assignee->id, 'name' => $this->assignee->name] : null),

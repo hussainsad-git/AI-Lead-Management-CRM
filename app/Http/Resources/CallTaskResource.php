@@ -21,7 +21,7 @@ class CallTaskResource extends JsonResource
                     'name' => $lead->contact->displayName(), 'phone' => $lead->contact->phone_e164,
                     'whatsapp' => $lead->contact->whatsapp_e164, 'do_not_contact' => $lead->contact->do_not_contact,
                 ] : null,
-                'status' => $lead->relationLoaded('status') ? ['name' => $lead->status->name, 'color' => $lead->status->color] : null,
+                'status' => $lead->relationLoaded('status') ? ['name' => $lead->status->name, 'color' => $lead->status->color, 'stage' => $lead->status->semantic->stage()] : null,
             ] : null,
             'assignee' => $this->whenLoaded('assignee', fn () => $this->assignee ? ['id' => $this->assignee->id, 'name' => $this->assignee->name] : null),
             'scheduled_at' => $this->scheduled_at?->toIso8601ZuluString(),

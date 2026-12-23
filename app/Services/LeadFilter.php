@@ -57,6 +57,9 @@ class LeadFilter
                 $q->whereIn($col, $ids);
             }
         }
+        if (is_string($f['stage'] ?? null) && ($stage = config('leadflow.simple_stages')[$f['stage']] ?? null)) {
+            $q->whereHas('status', fn ($s) => $s->whereIn('semantic', $stage[3]));
+        }
         if (! empty($f['status_category'])) {
             $q->whereHas('status', fn ($s) => $s->whereIn('category', (array) $f['status_category']));
         }

@@ -76,6 +76,7 @@ class DashboardMetrics
             'lost' => $lost,
             'overdue_follow_ups' => (clone $overdueQuery)->count(),
             'due_today' => (clone $todayQuery)->count(),
+            'won_this_month' => $count($base()->where('converted_at', '>=', $now->startOfMonth()->utc())),
             'conversion_rate' => $this->pct($converted, $cohortTotal),
             'contact_rate' => $this->pct($contacted, $cohortTotal),
             'response_rate' => $this->pct($responded, $cohortTotal),

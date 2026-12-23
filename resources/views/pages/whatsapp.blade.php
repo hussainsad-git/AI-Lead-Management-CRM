@@ -7,10 +7,10 @@
             <input type="search" class="form-control form-control-sm mb-2" id="convSearch" placeholder="{{ __('Search name, number or message') }}" aria-label="{{ __('Search conversations') }}">
             <div class="btn-group btn-group-sm w-100 flex-wrap" role="group" id="convViews">
                 <button class="btn btn-light active" data-view="all">{{ __('Open') }}</button>
-                <button class="btn btn-light" data-view="mine">{{ __('Mine') }} <span class="badge text-bg-light" data-c="mine"></span></button>
+                <button class="btn btn-light adv" data-view="mine">{{ __('Mine') }} <span class="badge text-bg-light" data-c="mine"></span></button>
                 <button class="btn btn-light" data-view="unread">{{ __('Unread') }} <span class="badge text-bg-success" data-c="unread"></span></button>
-                <button class="btn btn-light" data-view="handoff">{{ __('Needs human') }} <span class="badge text-bg-danger" data-c="handoff"></span></button>
-                <button class="btn btn-light" data-view="unassigned">{{ __('Unassigned') }}</button>
+                <button class="btn btn-light adv" data-view="handoff">{{ __('Needs human') }} <span class="badge text-bg-danger" data-c="handoff"></span></button>
+                <button class="btn btn-light adv" data-view="unassigned">{{ __('Unassigned') }}</button>
                 <button class="btn btn-light" data-view="closed">{{ __('Closed') }}</button>
             </div>
         </div>

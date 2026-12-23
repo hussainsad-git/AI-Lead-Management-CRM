@@ -19,7 +19,7 @@
                 <li><button class="dropdown-item" data-export="xlsx">Filtered leads — Excel</button></li>
             </ul>
         </div>
-        <button class="btn btn-primary btn-sm create-only" data-action="new-lead"><i class="bi bi-plus-lg"></i> New lead</button>
+        <button class="btn btn-primary btn-sm create-only adv" data-action="new-lead"><i class="bi bi-plus-lg"></i> New lead</button>
     </div>
 </div>
 
@@ -31,7 +31,7 @@
             <div class="col-6 col-md-2"><label class="form-label small mb-0" for="f-source">Source</label><select class="form-select form-select-sm" id="f-source" name="source_ids" data-fill="sources" data-empty="All sources"></select></div>
             <div class="col-6 col-md-2"><label class="form-label small mb-0" for="f-user">Assigned</label><select class="form-select form-select-sm" id="f-user" name="assigned_user_ids"></select></div>
             <div class="col-6 col-md-2 col-xl-1 adv"><label class="form-label small mb-0" for="f-priority">Priority</label><select class="form-select form-select-sm" id="f-priority" name="priority"><option value="">Any</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></div>
-            <div class="col-6 col-md-2 col-xl-1"><label class="form-label small mb-0" for="f-follow">Follow-up</label><select class="form-select form-select-sm" id="f-follow" name="follow_up"><option value="">Any</option><option value="overdue">Overdue</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="none">None set</option></select></div>
+            <div class="col-6 col-md-2 col-xl-1 adv"><label class="form-label small mb-0" for="f-follow">Follow-up</label><select class="form-select form-select-sm" id="f-follow" name="follow_up"><option value="">Any</option><option value="overdue">Overdue</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="none">None set</option></select></div>
             <div class="col-6 col-md-auto adv"><button class="btn btn-sm btn-light w-100" type="button" data-bs-toggle="collapse" data-bs-target="#moreFilters" aria-expanded="false"><i class="bi bi-sliders"></i> More</button></div>
             <div class="col-6 col-md-auto"><button class="btn btn-sm btn-link text-decoration-none" type="button" id="resetFilters">Reset</button></div>
             <div class="collapse col-12" id="moreFilters">
@@ -59,8 +59,8 @@
     <div class="vr"></div>
     <button class="btn btn-sm btn-light" data-bulk="assign"><i class="bi bi-person-check"></i> Assign</button>
     <button class="btn btn-sm btn-light" data-bulk="status"><i class="bi bi-flag"></i> Status</button>
-    <button class="btn btn-sm btn-light" data-bulk="priority"><i class="bi bi-exclamation-diamond"></i> Priority</button>
-    <button class="btn btn-sm btn-light" data-bulk="follow_up"><i class="bi bi-telephone-plus"></i> Follow-up</button>
+    <button class="btn btn-sm btn-light adv" data-bulk="priority"><i class="bi bi-exclamation-diamond"></i> Priority</button>
+    <button class="btn btn-sm btn-light adv" data-bulk="follow_up"><i class="bi bi-telephone-plus"></i> Follow-up</button>
     <button class="btn btn-sm btn-light adv" data-bulk="tags_add"><i class="bi bi-tags"></i> Add tags</button>
     <button class="btn btn-sm btn-light adv" data-bulk="audience_add" data-perm="audiences.manage"><i class="bi bi-diagram-3"></i> Add to audience</button>
     <button class="btn btn-sm btn-light adv" data-bulk="export"><i class="bi bi-download"></i> Export</button>

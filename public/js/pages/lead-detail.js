@@ -18,7 +18,12 @@
       case 'lead_created': return 'Lead created' + (m.via ? ` (${LF.esc(m.via)})` : '');
       case 'note': return 'Note';
       case 'call_logged': return `Call: <strong>${LF.esc(m.outcome || '')}</strong>${m.attempt ? ` · attempt ${m.attempt}` : ''}${m.duration_seconds ? ` · ${Math.round(m.duration_seconds / 60)} min (${LF.esc(m.duration_source === 'twilio' ? LF.t('measured by Twilio') : LF.t('entered'))})` : ''}${m.imported ? ' · imported' : ''}`;
-      case 'status_changed': return `Status: ${LF.esc(m.from || '—')} → <strong>${LF.esc(m.to)}</strong>${m.via && m.via !== 'user' ? ` <span class="text-muted">(${LF.esc(LF.fmt.label(m.via))})</span>` : ''}`;
+      case 'status_changed': if (LF.easy && LK) {
+        const stageOf = name => { const st = LK.statuses.find(x => x.name === name); const g = st && LK.stages.find(y => y.semantics.includes(st.semantic)); return g ? g.label : name; };
+        const from = stageOf(m.from), to = stageOf(m.to);
+        return from === to ? LF.esc(LF.t('Lead updated')) : `${LF.esc(LF.t('Stage'))}: <strong>${LF.esc(to)}</strong>`;
+      }
+      return `Status: ${LF.esc(m.from || '—')} → <strong>${LF.esc(m.to)}</strong>${m.via && m.via !== 'user' ? ` <span class="text-muted">(${LF.esc(LF.fmt.label(m.via))})</span>` : ''}`;
       case 'assigned': case 'reassigned': return `${m.from ? 'Reassigned from ' + LF.esc(m.from) + ' to ' : 'Assigned to '}<strong>${LF.esc(m.to || 'nobody')}</strong>`;
       case 'follow_up_scheduled': return `Follow-up scheduled for ${LF.fmt.dateTime(m.scheduled_at)}`;
       case 'follow_up_rescheduled': return `Follow-up moved to ${LF.fmt.dateTime(m.to)}`;
@@ -67,6 +72,7 @@
   }
 
   function render() {
+    if (LF.easy) return renderSimple();
     const l = D.lead, c = l.contact, closed = l.status.category !== 'open', dnc = c.do_not_contact;
     document.title = c.display_name + ' · LeadFlow';
     $('#crumb').text('#' + l.id + ' ' + c.display_name);
@@ -184,6 +190,71 @@
     tlPage = 1; loadTimeline(false);
   }
 
+  // Simple mode: who they are, one tap to call or message, five stages, what is due, and notes. Nothing else.
+  function renderSimple() {
+    const l = D.lead, c = l.contact, closed = l.status.category !== 'open', dnc = c.do_not_contact, t = LF.t;
+    document.title = c.display_name + ' · LeadFlow';
+    $('#crumb').text(c.display_name);
+    const wa = LF.waLink(c.whatsapp || c.phone);
+    const canFU = LF.can('followups.manage_own', 'followups.manage_all'), canUpd = LF.can('leads.update');
+    const stages = LK.stages.filter(g => g.status_id || g.key === l.status.stage).map(g =>
+      `<button type="button" class="btn stage-btn ${g.key === l.status.stage ? 'active st-' + LF.esc(g.color) : 'btn-light'}" data-stage="${g.key}" ${canUpd && g.status_id ? '' : 'disabled'} aria-pressed="${g.key === l.status.stage}">${LF.esc(g.label)}</button>`).join('');
+    const pending = D.call_tasks.filter(x => x.status === 'pending' || x.status === 'missed');
+    const showOwner = LK.users.length > 1;
+    const userOpts = `<option value="">${LF.esc(t('Unassigned'))}</option>` + LK.users.map(u => `<option value="${u.id}" ${l.assignee && u.id === l.assignee.id ? 'selected' : ''}>${LF.esc(u.name)}</option>`).join('');
+    $('#leadRoot').html(`
+    <div class="lf-page-head">
+      <div>
+        <h1>${LF.esc(c.display_name)} ${dnc ? `<span class="dnc align-middle">${LF.esc(t('Do not contact'))}</span>` : ''} ${l.archived_at ? `<span class="badge text-bg-secondary align-middle">${LF.esc(t('Archived'))}</span>` : ''}</h1>
+        <div class="small text-muted">${c.phone || c.whatsapp ? `<span dir="ltr">${LF.esc(c.phone || c.whatsapp)}</span> · ` : ''}${l.source ? LF.esc(l.source.name) + ' · ' : ''}${LF.fmt.date(l.created_at)}</div>
+      </div>
+      <div class="lf-actions">
+        ${c.phone && !dnc ? `<a class="btn btn-primary" href="tel:${LF.esc(c.phone)}"><i class="bi bi-telephone"></i> ${LF.esc(t('Call'))}</a>` : ''}
+        ${D.conversation_id ? `<a class="btn btn-success" href="/whatsapp?c=${D.conversation_id}"><i class="bi bi-whatsapp"></i> WhatsApp</a>` : (wa && !dnc ? `<a class="btn btn-success" href="${wa}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>` : '')}
+        ${canFU && !closed && !dnc ? `<button class="btn btn-light" data-act="follow-up"><i class="bi bi-alarm"></i> ${LF.esc(t('Follow-up'))}</button>` : ''}
+        <div class="dropdown"><button class="btn btn-light" data-bs-toggle="dropdown" aria-label="${LF.esc(t('More actions'))}"><i class="bi bi-three-dots"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            ${canUpd ? `<li><button class="dropdown-item" data-act="edit"><i class="bi bi-pencil me-2"></i>${LF.esc(t('Edit details'))}</button></li>` : ''}
+            ${canFU && !closed ? `<li><button class="dropdown-item" data-act="log-call"><i class="bi bi-journal-check me-2"></i>${LF.esc(t('Log call outcome'))}</button></li>` : ''}
+            ${LF.can('leads.archive') && !l.archived_at ? `<li><hr class="dropdown-divider"></li><li><button class="dropdown-item text-danger" data-act="archive"><i class="bi bi-archive me-2"></i>${LF.esc(t('Archive lead'))}</button></li>` : ''}
+          </ul></div>
+      </div>
+    </div>
+    <div class="card mb-3"><div class="card-body">
+      <div class="small-caps mb-2">${LF.esc(t('Stage'))}</div>
+      <div class="stage-row" role="group" aria-label="${LF.esc(t('Stage'))}">${stages}</div>
+      ${l.lost_reason ? `<div class="small text-muted mt-2">${LF.esc(t('Reason'))}: ${LF.esc(l.lost_reason)}</div>` : ''}
+      ${showOwner ? `<div class="mt-3 mw-320"><label class="form-label small mb-1" for="d-assignee">${LF.esc(t('Assigned to'))}</label>${LF.can('leads.assign') ? `<select class="form-select" id="d-assignee">${userOpts}</select>` : `<div>${LF.esc(l.assignee ? l.assignee.name : t('Unassigned'))}</div>`}</div>` : ''}
+    </div></div>
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header d-flex">${LF.esc(t('Follow-ups due'))}${canFU && !closed && !dnc ? `<button class="btn btn-sm btn-link ms-auto p-0" data-act="follow-up">${LF.esc(t('Add'))}</button>` : ''}</div>
+          ${pending.length ? '<ul class="list-group list-group-flush">' + pending.map(x => `<li class="list-group-item d-flex align-items-center gap-2">
+            <div class="flex-grow-1"><span class="${x.is_overdue ? 'overdue' : ''}">${LF.fmt.dateTime(x.scheduled_at)}</span><div class="small text-muted">${LF.esc(x.purpose)}</div></div>
+            <button class="btn btn-sm btn-primary" data-task-log="${x.id}">${LF.esc(t('Done'))}</button>
+            <button class="btn btn-sm btn-light" data-task-cancel="${x.id}" aria-label="${LF.esc(t('Cancel follow-up'))}"><i class="bi bi-x"></i></button></li>`).join('') + '</ul>'
+            : `<div class="card-body">${LF.empty('check2-circle', closed ? t('This lead is closed.') : t('No follow-up planned.'))}</div>`}
+        </div>
+        <div class="card mb-3"><div class="card-header d-flex">${LF.esc(t('Details'))}${canUpd ? `<button class="btn btn-sm btn-link ms-auto p-0" data-act="edit">${LF.esc(t('Edit'))}</button>` : ''}</div><div class="card-body">
+          ${dl([
+            [t('Name'), LF.esc(c.name)], [t('Phone'), c.phone ? LF.phoneLink(c.phone) : null],
+            [t('WhatsApp'), c.whatsapp && c.whatsapp !== c.phone ? LF.esc(c.whatsapp) : null], [t('Email'), c.email ? `<a href="mailto:${LF.esc(c.email)}">${LF.esc(c.email)}</a>` : null],
+            [t('Where from?'), l.source ? LF.esc(l.source.name) + (D.first_touch && D.first_touch.campaign_name_snapshot ? ` <span class="cell-muted">· ${LF.esc(D.first_touch.campaign_name_snapshot)}</span>` : '') : null],
+            [t('Interested in'), LF.esc(l.product_interest)],
+            [t('Notes'), l.source_notes ? `<span class="text-pre">${LF.esc(l.source_notes)}</span>` : null],
+          ])}
+        </div></div>
+      </div>
+      <div class="col-lg-7">
+        <div class="card"><div class="card-header">${LF.esc(t('Notes and history'))}</div><div class="card-body">
+          ${canUpd ? `<form id="noteForm" class="mb-3"><label class="visually-hidden" for="noteBody">${LF.esc(t('Add a note'))}</label><textarea class="form-control mb-2" id="noteBody" name="body" rows="2" maxlength="5000" placeholder="${LF.esc(t('Add a note…'))}"></textarea><div class="text-end"><button class="btn btn-primary btn-sm" type="submit">${LF.esc(t('Save note'))}</button></div></form>` : ''}
+          <ul class="timeline" id="timeline"></ul><div class="text-center"><button class="btn btn-sm btn-light hidden" id="tlMore">${LF.esc(t('Load older'))}</button></div>
+        </div></div>
+      </div>
+    </div>`);
+    tlPage = 1; loadTimeline(false);
+  }
+
   function renderTasks() {
     if (!D.call_tasks.length) return LF.empty('telephone', 'No calls or follow-ups yet.');
     return '<div class="table-wrap"><table class="table table-sm align-middle"><thead><tr><th>When</th><th>Purpose</th><th>Status / outcome</th><th>Assignee</th><th>Notes</th><th></th></tr></thead><tbody>' + D.call_tasks.map(t => {
@@ -232,6 +303,7 @@
         .then(go, () => $('#d-status').val(prev));
     } else go();
   });
+  $(document).on('click', '[data-stage]', function () { LF.setStage(D.lead, $(this).data('stage')).then(r => { if (r) load(); }); });
   $(document).on('change', '#d-priority', function () { LF.api('PATCH', 'leads/' + leadId, { priority: this.value }).then(() => { LF.toast('Priority updated'); load(); }); });
   $(document).on('change', '#d-assignee', function () { LF.api('POST', `leads/${leadId}/assign`, { assigned_user_id: this.value ? parseInt(this.value, 10) : null }).then(() => { LF.toast('Assignment updated'); load(); }, load); });
 

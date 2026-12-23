@@ -43,6 +43,18 @@ enum StatusSemantic: string
         };
     }
 
+    /** Simple-mode stage this semantic is shown as (see config leadflow.simple_stages). */
+    public function stage(): string
+    {
+        foreach (config('leadflow.simple_stages') as $key => [, , , $members]) {
+            if (in_array($this->value, $members, true)) {
+                return $key;
+            }
+        }
+
+        return 'contacted';
+    }
+
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
